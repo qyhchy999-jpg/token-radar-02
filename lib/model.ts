@@ -429,7 +429,7 @@ export function fitCategoryOffsets(comps: SnapshotProtocol[]): { globalMedian: n
     const shrink = values.length / (values.length + CATEGORY_SHRINK);
     const offset = Math.log(med / globalMedian) * shrink;
     offsets.set(category, offset);
-    rows.push({ category, n: values.length, median_ratio: round4(med), multiple: round4(Math.exp(offset)) });
+    rows.push({ category, n: values.length, median_ratio: round4(med), multiple: Math.exp(offset) });
   }
   return { globalMedian, offsets, rows };
 }
@@ -908,8 +908,12 @@ export function buildRadar(snapshot: Snapshot): { board: BoardRow[]; radar: Rada
     floor_usd: snapshot.floor_usd,
     model_version: MODEL_VERSION,
     fit: {
-      intercept: round4(model.intercept),
-      size_coefficient: round4(model.coefficients.get('log_tvl') ?? 0),
+      // Full precision here, not round4: the dashboard recomputes each
+      // row's implied value from these numbers and checks it against
+      // board.json, so rounding them made every detail view claim the
+      // data was stale. Display code rounds them with toFixed instead.
+      intercept: model.intercept,
+      size_coefficient: model.coefficients.get('log_tvl') ?? 0,
       global_median_ratio: round4(model.globalMedian),
       kept_terms: model.kept,
       dropped_terms: TERM_NAMES.filter((t) => !model.kept.includes(t)),
